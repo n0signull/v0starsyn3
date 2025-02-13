@@ -1,101 +1,150 @@
-import Image from "next/image";
+"use client"
+
+import { Canvas, useFrame, useThree } from "@react-three/fiber"
+import { OrbitControls, Stars } from "@react-three/drei"
+import { useEffect, useRef, useState } from "react"
+import type * as THREE from "three"
+import { Rajdhani } from "next/font/google"
+
+const rajdhani = Rajdhani({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] })
+
+function MetatronCube() {
+  const groupRef = useRef<THREE.Group>(null)
+
+  useFrame((state, delta) => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y += delta * 0.1
+      groupRef.current.rotation.z += delta * 0.05
+    }
+  })
+
+  return (
+    <group ref={groupRef}>
+      {[...Array(13)].map((_, i) => (
+        <mesh key={i} position={[Math.sin(((Math.PI * 2) / 13) * i) * 2, Math.cos(((Math.PI * 2) / 13) * i) * 2, 0]}>
+          <sphereGeometry args={[0.1, 32, 32]} />
+          <meshStandardMaterial color="#00FFFF" emissive="#00FFFF" emissiveIntensity={0.5} />
+        </mesh>
+      ))}
+      {[...Array(13)].map((_, i) => (
+        <line key={i}>
+          <bufferGeometry>
+            <bufferAttribute
+              attachObject={["attributes", "position"]}
+              count={2}
+              array={
+                new Float32Array([
+                  Math.sin(((Math.PI * 2) / 13) * i) * 2,
+                  Math.cos(((Math.PI * 2) / 13) * i) * 2,
+                  0,
+                  Math.sin(((Math.PI * 2) / 13) * ((i + 1) % 13)) * 2,
+                  Math.cos(((Math.PI * 2) / 13) * ((i + 1) % 13)) * 2,
+                  0,
+                ])
+              }
+              itemSize={3}
+            />
+          </bufferGeometry>
+          <lineBasicMaterial color="#00FFFF" linewidth={2} />
+        </line>
+      ))}
+    </group>
+  )
+}
+
+function ReactiveStars() {
+  const { camera } = useThree()
+  const starsRef = useRef<THREE.Points>(null)
+  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 })
+
+  useEffect(() => {
+    const handleMouseMove = (event: MouseEvent) => {
+      setMousePosition({
+        x: (event.clientX / window.innerWidth) * 2 - 1,
+        y: -(event.clientY / window.innerHeight) * 2 + 1,
+      })
+    }
+
+    window.addEventListener("mousemove", handleMouseMove)
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove)
+    }
+  }, [])
+
+  useFrame(() => {
+    if (starsRef.current) {
+      starsRef.current.rotation.x = mousePosition.y * 0.05
+      starsRef.current.rotation.y = mousePosition.x * 0.05
+    }
+  })
+
+  return <Stars ref={starsRef} radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
+}
+
+function Scene() {
+  return (
+    <>
+      <OrbitControls enableZoom={false} enablePan={false} />
+      <ambientLight intensity={0.5} />
+      <pointLight position={[10, 10, 10]} />
+      <ReactiveStars />
+      <MetatronCube />
+    </>
+  )
+}
 
 export default function Home() {
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div className={`relative w-full h-screen bg-[#0B0B1E] text-white overflow-hidden ${rajdhani.className}`}>
+      <div className="absolute inset-0 bg-[url('/sacred-geometry-pattern.png')] opacity-10"></div>
+      <header className="absolute top-0 left-0 right-0 z-10 p-4">
+        <nav className="flex justify-between items-center max-w-6xl mx-auto">
+          <div className="flex items-center">
+            <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-[#00CED1] to-[#FF1493]">
+              The Star Syndicate
+            </span>
+          </div>
+          <ul className="flex space-x-6">
+            <li>
+              <a href="#" className="hover:text-[#00CED1]">
+                Cosmic Hub
+              </a>
+            </li>
+            <li>
+              <a href="#" className="hover:text-[#32CD32]">
+                Mystic Lounge
+              </a>
+            </li>
+            <li>
+              <a href="#" className="hover:text-[#8A2BE2]">
+                Astral Bazaar
+              </a>
+            </li>
+            <li>
+              <a href="#" className="hover:text-[#FFD700]">
+                Ethereal Transmissions
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </header>
+      <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 text-center z-10">
+        <h1 className="text-6xl font-bold mb-8 max-w-4xl mx-auto bg-clip-text text-transparent bg-gradient-to-r from-[#00CED1] to-[#FF1493]">
+          Embark on a Cosmic Journey
+        </h1>
+        <h2 className="text-xl mb-10 text-[#E6E6FA]">Join the Star Syndicate: Where Mysticism Meets the Cosmos</h2>
+        <div className="flex justify-center space-x-4">
+          <button className="bg-gradient-to-r from-[#00CED1] to-[#4B0082] text-white font-bold py-3 px-6 rounded-full hover:opacity-80 transition duration-300">
+            Begin Your Odyssey
+          </button>
+          <button className="bg-transparent border-2 border-[#FF1493] text-[#FF1493] font-bold py-3 px-6 rounded-full hover:bg-[#FF1493] hover:text-white transition duration-300">
+            Explore Cosmic Corsairs
+          </button>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+      <Canvas shadows camera={{ position: [0, 0, 15], fov: 60 }} className="absolute inset-0">
+        <Scene />
+      </Canvas>
     </div>
-  );
+  )
 }
